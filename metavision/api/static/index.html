@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>METAVISION · Web Vulnerability Scanner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
+</head>
+<body>
+  <div class="scanlines" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo"><img src="/static/metavision-logo.jpg" alt="Logotipo de METAVISION"></div>
+      <div>
+        <h1>METAVISION<span class="dot">.</span></h1>
+        <p>Escáner ofensivo de vulnerabilidades web</p>
+      </div>
+    </div>
+    <div class="topbar-status">
+      <span class="pill" id="api-status"><i class="led"></i> conectando…</span>
+      <a class="ghost-btn" href="/docs" target="_blank" rel="noreferrer">API docs</a>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- ======================= SIDEBAR ======================= -->
+    <aside class="sidebar">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Nuevo escaneo</h2>
+          <span class="tag">activo</span>
+        </div>
+
+        <form id="scan-form" autocomplete="off">
+          <label class="field">
+            <span>Objetivo</span>
+            <div class="input-wrap">
+              <span class="input-icon">⌖</span>
+              <input id="target" name="target" type="text" required
+                     placeholder="https://ejemplo.com" spellcheck="false">
+            </div>
+          </label>
+
+          <div class="field">
+            <span>Perfil de agresividad</span>
+            <div class="segmented" id="profile-group" role="radiogroup">
+              <button type="button" data-profile="safe">Seguro</button>
+              <button type="button" data-profile="normal" class="active">Normal</button>
+              <button type="button" data-profile="aggressive">Agresivo</button>
+            </div>
+            <p class="hint" id="profile-hint">Recon + inyección con esperas. Recomendado.</p>
+          </div>
+
+          <div class="field">
+            <span class="label-row">
+              Módulos <button type="button" class="link-btn" id="toggle-modules">todos</button>
+            </span>
+            <div class="chips" id="module-chips"></div>
+          </div>
+
+          <details class="advanced">
+            <summary>Ajustes avanzados</summary>
+            <div class="grid-2">
+              <label class="mini-field"><span>Concurrencia</span>
+                <input id="opt-concurrency" type="number" min="1" max="50" value="10"></label>
+              <label class="mini-field"><span>RPS / host</span>
+                <input id="opt-rps" type="number" min="0" max="100" step="0.5" value="8"></label>
+              <label class="mini-field"><span>Páginas máx.</span>
+                <input id="opt-pages" type="number" min="1" max="500" value="30"></label>
+              <label class="mini-field"><span>Timeout (s)</span>
+                <input id="opt-timeout" type="number" min="1" max="120" value="12"></label>
+            </div>
+            <label class="check"><input id="opt-private" type="checkbox">
+              <span>Permitir IPs privadas / localhost (laboratorio)</span></label>
+            <label class="check"><input id="opt-oob" type="checkbox" checked>
+              <span>Listener out-of-band para SSRF / CMDi</span></label>
+            <label class="check"><input id="opt-time" type="checkbox" checked>
+              <span>Pruebas ciegas por tiempo (SQLi/CMDi)</span></label>
+            <label class="check"><input id="opt-tls" type="checkbox" checked>
+              <span>Validar certificado TLS del objetivo</span></label>
+            <label class="check"><input id="opt-browser" type="checkbox">
+              <span>Navegador real: SPA y XSS verificado (más lento)</span></label>
+            <label class="check"><input id="opt-screenshots" type="checkbox">
+              <span>Guardar captura de los XSS confirmados</span></label>
+            <label class="mini-field"><span>OpenAPI / Swagger (URL o fichero)</span>
+              <input id="opt-openapi" placeholder="https://objetivo/openapi.json"></label>
+            <label class="mini-field"><span>Wordlist de rutas</span>
+              <select id="opt-wordlist">
+                <option value="">Sin wordlist</option>
+                <option value="common">common (incluida)</option>
+              </select></label>
+            <details class="sub-advanced">
+              <summary>Autenticación</summary>
+              <label class="mini-field"><span>URL de login</span>
+                <input id="opt-login-url" placeholder="https://objetivo/login"></label>
+              <div class="grid-2">
+                <label class="mini-field"><span>Usuario</span>
+                  <input id="opt-login-user" autocomplete="off"></label>
+                <label class="mini-field"><span>Contraseña</span>
+                  <input id="opt-login-pass" type="password" autocomplete="new-password"></label>
+              </div>
+              <label class="mini-field"><span>Texto que confirma la sesión (opcional)</span>
+                <input id="opt-login-check" placeholder="Mi cuenta"></label>
+            </details>
+          </details>
+
+          <label class="check auth-check">
+            <input id="authorized" type="checkbox">
+            <span>Tengo autorización <b>escrita y explícita</b> para probar este objetivo.</span>
+          </label>
+
+          <button class="primary-btn" id="start-btn" type="submit" disabled>
+            <span class="btn-label">Iniciar escaneo</span>
+            <span class="spinner" hidden></span>
+          </button>
+          <p class="legal">Payloads activos. El uso no autorizado puede ser delito.</p>
+        </form>
+      </section>
+
+      <section class="panel history-panel">
+        <div class="panel-head">
+          <h2>Historial</h2>
+          <button class="link-btn" id="refresh-scans" title="Recargar">↻</button>
+        </div>
+        <div id="scan-list" class="scan-list">
+          <p class="empty-mini">Sin escaneos todavía.</p>
+        </div>
+      </section>
+    </aside>
+
+    <!-- ======================= CONTENT ======================= -->
+    <section class="content" id="content">
+      <div class="empty-state" id="empty-state">
+        <div class="radar">
+          <span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span>
+          <span class="sweep"></span>
+          <svg viewBox="0 0 24 24" class="radar-icon"><path d="M12 2a10 10 0 1 0 10 10h-2a8 8 0 1 1-8-8V2Z"/><circle cx="12" cy="12" r="3"/></svg>
+        </div>
+        <h2>Listo para auditar</h2>
+        <p>Introduce un objetivo autorizado y lanza el escaneo.<br>
+           Los hallazgos aparecerán aquí con evidencia HTTP y PoC reproducible.</p>
+        <div class="feature-grid">
+          <div><b>15 módulos</b><span>XSS, SQLi, SSRF, LFI, SSTI, CMDi…</span></div>
+          <div><b>PoC</b><span>curl listo para reproducir</span></div>
+          <div><b>OOB</b><span>callbacks reales para ciegos</span></div>
+          <div><b>Informes</b><span>JSON · Markdown · HTML</span></div>
+        </div>
+      </div>
+
+      <div class="scan-view" id="scan-view" hidden>
+        <div class="scan-header">
+          <div>
+            <div class="scan-target" id="scan-target">—</div>
+            <div class="scan-meta" id="scan-meta"></div>
+          </div>
+          <div class="scan-actions">
+            <select id="diff-select" class="select compact" title="Comparar con otro escaneo">
+              <option value="">Comparar con…</option>
+            </select>
+            <a class="ghost-btn" id="export-html" target="_blank" rel="noreferrer">HTML</a>
+            <a class="ghost-btn" id="export-md" target="_blank" rel="noreferrer">MD</a>
+            <a class="ghost-btn" id="export-json" target="_blank" rel="noreferrer">JSON</a>
+            <button class="ghost-btn danger" id="delete-scan">Borrar</button>
+          </div>
+        </div>
+
+        <div class="progress-panel" id="progress-panel" hidden>
+          <div class="progress-head">
+            <span id="progress-phase">Preparando…</span>
+            <span id="progress-percent">0%</span>
+          </div>
+          <div class="progress-track"><div class="progress-bar" id="progress-bar"></div></div>
+          <div class="live-log" id="live-log"></div>
+        </div>
+
+        <div class="summary" id="summary" hidden></div>
+        <div class="diff-panel" id="diff-panel" hidden></div>
+
+        <div class="results" id="results" hidden>
+          <div class="filters">
+            <div class="sev-filters" id="sev-filters"></div>
+            <input class="search" id="search" type="search" placeholder="Buscar hallazgo, URL, CWE…">
+            <select id="module-filter" class="select"><option value="">Todos los módulos</option></select>
+          </div>
+          <div id="findings" class="findings"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <template id="finding-template">
+    <article class="finding">
+      <div class="finding-top">
+        <span class="sev-badge"></span>
+        <div class="finding-title-wrap">
+          <h3 class="finding-title"></h3>
+          <div class="finding-sub"></div>
+        </div>
+        <button class="chev" type="button" aria-label="Expandir">⌄</button>
+      </div>
+      <div class="finding-body" hidden>
+        <div class="finding-desc"></div>
+        <div class="triage">
+          <span class="triage-state open">Abierto</span>
+          <button class="triage-btn" type="button" data-status="confirmed">Confirmado</button>
+          <button class="triage-btn" type="button" data-status="false_positive">Falso positivo</button>
+          <button class="triage-btn" type="button" data-status="fixed">Corregido</button>
+        </div>
+        <div class="finding-grid">
+          <div><span class="k">Confianza</span><span class="v conf"></span></div>
+          <div><span class="k">CVSS</span><span class="v cvss"></span></div>
+          <div><span class="k">CWE</span><span class="v cwe"></span></div>
+          <div><span class="k">OWASP</span><span class="v owasp"></span></div>
+        </div>
+        <div class="block impact-block"><h4>Impacto</h4><p></p></div>
+        <div class="block"><h4>Remediación</h4><p class="remediation"></p></div>
+        <div class="block payload-block"><h4>Payload</h4><pre></pre></div>
+        <div class="block poc-block">
+          <h4>Prueba de concepto <button class="copy-btn" type="button">copiar</button></h4>
+          <pre></pre>
+        </div>
+        <div class="block evidence-block"><h4>Evidencia HTTP</h4><div class="evidence"></div></div>
+        <div class="tags"></div>
+      </div>
+    </article>
+  </template>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

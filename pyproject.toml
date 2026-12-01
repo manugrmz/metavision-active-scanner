@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "metavision-scanner"
+version = "1.0.0"
+description = "METAVISION - Escaner de vulnerabilidades web ofensivo con PoC, API REST y dashboard"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Manuel" }]
+dependencies = [
+    "httpx>=0.27",
+    "beautifulsoup4>=4.12",
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+]
+
+[project.optional-dependencies]
+browser = ["playwright>=1.40"]
+openapi = ["pyyaml>=6.0"]
+dev = ["pytest>=8", "python-multipart>=0.0.9"]
+
+[project.scripts]
+metavision = "metavision.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["metavision*"]
+
+[tool.setuptools.package-data]
+"metavision.api" = ["static/*"]
+"metavision" = ["wordlists/*.txt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
