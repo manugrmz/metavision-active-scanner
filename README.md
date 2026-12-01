@@ -10,6 +10,20 @@
 
 ---
 
+## Estructura del repositorio
+
+| Elemento | Contenido |
+|---|---|
+| `lab/` | Aplicación vulnerable local para practicar y validar detecciones en un entorno controlado. |
+| `metavision/` | Código principal: CLI, motor de escaneo, módulos, API y dashboard. |
+| `tests/` | Pruebas automatizadas de módulos, API, alcance, informes y laboratorio. |
+| `.gitignore` | Archivos locales que Git debe excluir, como bases de datos e informes generados. |
+| `LICENSE` | Términos de uso y distribución del proyecto (MIT). |
+| `README.md` | Guía de instalación, uso, arquitectura y límites de seguridad. |
+| `pyproject.toml` | Metadatos del paquete, dependencias, extras y configuración de herramientas. |
+
+---
+
 ## Qué hace
 
 | Módulo | Qué comprueba | Confirmación |
