@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "metavision-scanner"
 version = "1.0.0"
-description = "METAVISION - Escaner de vulnerabilidades web ofensivo con PoC, API REST y dashboard"
+description = "METAVISION: active web vulnerability scanner with reproducible PoCs, a REST API, and a live dashboard"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
